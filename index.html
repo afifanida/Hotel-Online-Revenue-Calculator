@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTA Channel Expansion Calculator — Yanolja Cloud</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface2: #f2f1ed;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #5a5a56;
+    --text3: #9a9994;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-dark: #0F6E56;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --amber: #854F0B;
+    --amber-light: #FAEEDA;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141412;
+      --surface: #1e1e1b;
+      --surface2: #262622;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --text: #e8e7e2;
+      --text2: #a0a09a;
+      --text3: #606058;
+      --green-light: #0a2e1e;
+      --blue-light: #0a1e35;
+      --purple-light: #1a1840;
+      --amber-light: #2a1a04;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--green); display: flex; align-items: center; justify-content: center;
+  }
+  .logo-mark svg { width: 18px; height: 18px; fill: white; }
+  .logo-text { font-size: 15px; font-weight: 600; color: var(--text); }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .header-badge { font-size: 11px; background: var(--green-light); color: var(--green-dark); padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+
+  .container { max-width: 800px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 16px;
+  }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--text2); }
+  .field-row { display: flex; align-items: center; gap: 8px; }
+  .field-row input[type=number] {
+    flex: 1; min-width: 0; padding: 9px 12px; font-size: 14px;
+    border: 1px solid var(--border2); border-radius: var(--radius);
+    background: var(--surface2); color: var(--text);
+    outline: none; transition: border-color .15s;
+  }
+  .field-row input[type=number]:focus { border-color: var(--green); }
+  .unit { font-size: 12px; color: var(--text3); white-space: nowrap; }
+
+  .ota-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 500px) { .ota-grid { grid-template-columns: 1fr; } .input-grid { grid-template-columns: 1fr; } }
+
+  .ota-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    background: var(--surface2);
+    cursor: pointer;
+    user-select: none;
+    transition: all .15s;
+  }
+  .ota-card:hover { border-color: var(--border2); }
+  .ota-card.active { border: 2px solid var(--green); background: var(--surface); }
+  .ota-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .ota-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .ota-right { display: flex; align-items: center; gap: 6px; }
+  .badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .bd { background: var(--green-light); color: var(--green-dark); }
+  .bi { background: var(--blue-light); color: var(--blue); }
+  .br { background: var(--purple-light); color: var(--purple); }
+  .ba { background: var(--amber-light); color: var(--amber); }
+  .check {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: white; transition: all .15s; flex-shrink: 0;
+  }
+  .ota-card.active .check { background: var(--green); border-color: var(--green); }
+  .ota-stat { font-size: 11px; color: var(--text3); margin-bottom: 2px; }
+  .ota-stat span { color: var(--text2); font-weight: 500; }
+
+  .slider-block { display: flex; flex-direction: column; gap: 14px; }
+  .sl-field { display: flex; flex-direction: column; gap: 6px; }
+  .sl-field label { font-size: 12px; color: var(--text2); }
+  .sl-row { display: flex; align-items: center; gap: 10px; }
+  .sl-row input[type=range] {
+    flex: 1; accent-color: var(--green); cursor: pointer;
+    height: 4px;
+  }
+  .sval { font-size: 13px; font-weight: 600; color: var(--text); min-width: 40px; text-align: right; }
+
+  .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (min-width: 600px) { .result-grid { grid-template-columns: repeat(4, 1fr); } }
+  .metric { background: var(--surface2); border-radius: var(--radius); padding: 14px 12px; }
+  .m-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+  .m-val { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .m-sub { font-size: 10px; color: var(--text3); margin-top: 3px; }
+  .metric.pos .m-val { color: var(--green); }
+
+  .breakdown { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 16px; }
+  .br-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px; }
+  .br-row:last-child { border-bottom: none; }
+  .br-row.total { font-weight: 600; background: var(--surface2); }
+  .br-row.cur { background: var(--surface2); }
+  .br-label { color: var(--text2); display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .br-label-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .br-val { color: var(--text); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .br-val.pos { color: var(--green); }
+
+  .bar-section { display: flex; flex-direction: column; gap: 12px; }
+  .bar-item {}
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .bar-top strong { color: var(--text); font-weight: 600; }
+  .bar-track { height: 10px; background: var(--surface2); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 20px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+  .script-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    font-size: 13px; color: var(--text2); line-height: 1.9;
+    white-space: pre-wrap; font-family: inherit;
+  }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    font-size: 12px; padding: 8px 16px; cursor: pointer;
+    border-radius: var(--radius); border: 1px solid var(--border2);
+    background: var(--surface); color: var(--text2);
+    display: flex; align-items: center; gap: 6px; transition: all .15s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--surface2); }
+  .btn.primary { background: var(--green); color: white; border-color: var(--green); font-weight: 500; }
+  .btn.primary:hover { opacity: .9; }
+
+  .warn { font-size: 11px; color: var(--text3); margin-top: 8px; font-style: italic; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+  .highlight-box {
+    background: var(--green-light); border: 1px solid rgba(29,158,117,.25);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .highlight-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .highlight-text { font-size: 13px; color: var(--green-dark); line-height: 1.7; }
+  .highlight-text strong { font-weight: 600; }
+
+  footer { text-align: center; padding: 32px 16px 16px; font-size: 11px; color: var(--text3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">Yanolja Cloud</div>
+      <div class="logo-sub">OTA Channel Revenue Calculator</div>
+    </div>
+  </div>
+  <div class="header-badge">Sales Tool</div>
+</header>
+
+<div class="container">
+
+  <!-- Hotel Profile -->
+  <div class="card">
+    <div class="card-title">Hotel profile</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Total rooms</label>
+        <div class="field-row">
+          <input type="number" id="rooms" value="80" min="5" max="500" step="5" oninput="calc()">
+          <span class="unit">rooms</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Average daily rate (ADR)</label>
+        <div class="field-row">
+          <input type="number" id="adr" value="600000" min="50000" max="5000000" step="50000" oninput="calc()">
+          <span class="unit">IDR/night</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Current OTA -->
+  <div class="card">
+    <div class="card-title">Current OTA — hotel is already listed on</div>
+    <div class="ota-grid" id="current-grid"></div>
+  </div>
+
+  <!-- Add Channels -->
+  <div class="card">
+    <div class="card-title">Add these channels — tap to select</div>
+    <div class="ota-grid" id="add-grid"></div>
+    <p class="warn">Commission per OTA already factored into net revenue calculations.</p>
+  </div>
+
+  <!-- Assumptions -->
+  <div class="card">
+    <div class="card-title">Assumptions</div>
+    <div class="slider-block">
+      <div class="sl-field">
+        <label>Current occupancy rate</label>
+        <div class="sl-row">
+          <input type="range" id="sl-occ" min="20" max="90" value="60" step="1" oninput="syncS('sl-occ','sv-occ','%');calc()">
+          <span class="sval" id="sv-occ">60%</span>
+        </div>
+      </div>
+      <div class="sl-field">
+        <label>Estimated occupancy boost per new OTA added</label>
+        <div class="sl-row">
+          <input type="range" id="sl-per" min="1" max="10" value="4" step="1" oninput="syncS('sl-per','sv-per','%');calc()">
+          <span class="sval" id="sv-per">4%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card">
+    <div class="card-title">Revenue comparison</div>
+
+    <div class="highlight-box" id="highlight-box" style="display:none">
+      <div class="highlight-icon">&#9650;</div>
+      <div class="highlight-text" id="highlight-text"></div>
+    </div>
+
+    <div class="result-grid">
+      <div class="metric">
+        <div class="m-label">Current annual revenue</div>
+        <div class="m-val" id="r-now">—</div>
+        <div class="m-sub" id="r-now-sub">—</div>
+      </div>
+      <div class="metric pos">
+        <div class="m-label">Potential annual revenue</div>
+        <div class="m-val" id="r-pot">—</div>
+        <div class="m-sub" id="r-pot-sub">—</div>
+      </div>
+      <div class="metric pos">
+        <div class="m-label">Additional income</div>
+        <div class="m-val" id="r-gain">—</div>
+        <div class="m-sub">per year</div>
+      </div>
+      <div class="metric pos">
+        <div class="m-label">Occupancy uplift</div>
+        <div class="m-val" id="r-occ">—</div>
+        <div class="m-sub">additional occupancy</div>
+      </div>
+    </div>
+
+    <div class="breakdown" id="breakdown"></div>
+
+    <div class="bar-section" id="bar-section"></div>
+  </div>
+
+  <!-- Script -->
+  <div class="card">
+    <div class="card-title">Sales script — ready to use in your meeting</div>
+    <div class="script-box" id="script-box">Pilih channel OTA di atas untuk melihat script penjualan otomatis.</div>
+    <div class="btn-row">
+      <button class="btn primary" onclick="copyScript()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy script
+      </button>
+      <button class="btn" onclick="window.print()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print / Save PDF
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<footer>Yanolja Cloud Solution Indonesia &nbsp;·&nbsp; Sales toolkit &nbsp;·&nbsp; For internal use</footer>
+
+<script>
+const OTAS = [
+  {id:'traveloka', name:'Traveloka',       badge:'Domestic',       bclass:'bd', color:'#1D9E75', occ:.20, comm:.15, market:'Indonesian domestic'},
+  {id:'tiket',     name:'Tiket.com',       badge:'Domestic',       bclass:'bd', color:'#639922', occ:.10, comm:.13, market:'Indonesian domestic'},
+  {id:'booking',   name:'Booking.com',     badge:'International',  bclass:'bi', color:'#185FA5', occ:.18, comm:.17, market:'European & global'},
+  {id:'agoda',     name:'Agoda',           badge:'Regional',       bclass:'br', color:'#534AB7', occ:.15, comm:.15, market:'Asian regional'},
+  {id:'airbnb',    name:'Airbnb',          badge:'International',  bclass:'bi', color:'#D85A30', occ:.08, comm:.14, market:'Global leisure'},
+  {id:'trip',      name:'Trip.com',        badge:'Regional',       bclass:'br', color:'#854F0B', occ:.10, comm:.15, market:'Chinese & Asian'},
+  {id:'expedia',   name:'Expedia',         badge:'International',  bclass:'bi', color:'#185FA5', occ:.08, comm:.18, market:'US & global'},
+  {id:'direct',    name:'Direct / website',badge:'Domestic',       bclass:'bd', color:'#5F5E5A', occ:.06, comm:.02, market:'Direct bookings'},
+];
+
+let currentOTA = 'traveloka';
+let addedOTAs = new Set(['booking','agoda','tiket']);
+
+function renderCurrentGrid() {
+  const g = document.getElementById('current-grid');
+  g.innerHTML = '';
+  OTAS.forEach(o => {
+    const isActive = o.id === currentOTA;
+    const div = document.createElement('div');
+    div.className = 'ota-card' + (isActive ? ' active' : '');
+    div.innerHTML = `
+      <div class="ota-top">
+        <span class="ota-name">${o.name}</span>
+        <span class="badge ${o.bclass}">${o.badge}</span>
+      </div>
+      <div class="ota-stat">Market: <span>${o.market}</span></div>
+      <div class="ota-stat">Commission: <span>${Math.round(o.comm*100)}%</span></div>`;
+    div.onclick = () => {
+      currentOTA = o.id;
+      addedOTAs.delete(o.id);
+      renderCurrentGrid();
+      renderAddGrid();
+      calc();
+    };
+    g.appendChild(div);
+  });
+}
+
+function renderAddGrid() {
+  const g = document.getElementById('add-grid');
+  g.innerHTML = '';
+  OTAS.forEach(o => {
+    if (o.id === currentOTA) return;
+    const isActive = addedOTAs.has(o.id);
+    const div = document.createElement('div');
+    div.className = 'ota-card' + (isActive ? ' active' : '');
+    div.innerHTML = `
+      <div class="ota-top">
+        <span class="ota-name">${o.name}</span>
+        <div class="ota-right">
+          <span class="badge ${o.bclass}">${o.badge}</span>
+          <div class="check">${isActive ? '&#10003;' : ''}</div>
+        </div>
+      </div>
+      <div class="ota-stat">Market: <span>${o.market}</span></div>
+      <div class="ota-stat">Commission: <span>${Math.round(o.comm*100)}%</span></div>
+      <div class="ota-stat">Occ boost est: <span>+${Math.round(o.occ*100)}%</span></div>`;
+    div.onclick = () => {
+      if (addedOTAs.has(o.id)) addedOTAs.delete(o.id);
+      else addedOTAs.add(o.id);
+      renderAddGrid();
+      calc();
+    };
+    g.appendChild(div);
+  });
+}
+
+function syncS(sid, vid, suffix) {
+  document.getElementById(vid).textContent = document.getElementById(sid).value + suffix;
+}
+
+function fmtM(n) {
+  const a = Math.abs(n);
+  let s = '';
+  if (a >= 1e9) s = (Math.round(a/1e8)/10) + 'M';
+  else if (a >= 1e6) s = Math.round(a/1e6) + 'jt';
+  else s = Math.round(a).toLocaleString('id-ID');
+  return (n < 0 ? '-' : '') + 'Rp ' + s;
+}
+
+function calc() {
+  const rooms   = parseFloat(document.getElementById('rooms').value) || 80;
+  const adr     = parseFloat(document.getElementById('adr').value) || 600000;
+  const baseOcc = parseFloat(document.getElementById('sl-occ').value) / 100 || 0.60;
+  const perOTA  = parseFloat(document.getElementById('sl-per').value) / 100 || 0.04;
+
+  const curO        = OTAS.find(o => o.id === currentOTA);
+  const curComm     = curO ? curO.comm : 0.15;
+  const currentAnnual = rooms * baseOcc * adr * (1 - curComm) * 365;
+
+  const added   = OTAS.filter(o => addedOTAs.has(o.id));
+  const newOcc  = Math.min(baseOcc + added.length * perOTA, 0.98);
+  const addedOcc = newOcc - baseOcc;
+
+  const blendedComm = added.length > 0
+    ? added.reduce((s,o) => s + o.comm, 0) / added.length
+    : curComm;
+  const potentialAnnual = rooms * newOcc * adr * (1 - blendedComm) * 365;
+  const gain = potentialAnnual - currentAnnual;
+
+  document.getElementById('r-now').textContent    = fmtM(currentAnnual);
+  document.getElementById('r-now-sub').textContent = `${Math.round(baseOcc*100)}% occ · 1 channel`;
+  document.getElementById('r-pot').textContent    = fmtM(potentialAnnual);
+  document.getElementById('r-pot-sub').textContent = `${Math.round(newOcc*100)}% occ · ${added.length+1} channel${added.length !== 0 ? 's' : ''}`;
+  document.getElementById('r-gain').textContent   = (gain > 0 ? '+' : '') + fmtM(gain);
+  document.getElementById('r-occ').textContent    = '+' + Math.round(addedOcc*100) + '%';
+
+  const hb = document.getElementById('highlight-box');
+  const ht = document.getElementById('highlight-text');
+  if (added.length > 0 && gain > 0) {
+    hb.style.display = 'flex';
+    ht.innerHTML = `Dengan menambahkan <strong>${added.length} channel OTA</strong>, hotel ini berpotensi meraih tambahan <strong>${fmtM(gain)} per tahun</strong> — setara dengan <strong>${fmtM(gain/12)} per bulan</strong> yang saat ini tidak diraih.`;
+  } else {
+    hb.style.display = 'none';
+  }
+
+  // Breakdown
+  const bd = document.getElementById('breakdown');
+  let html = `<div class="br-row cur">
+    <span class="br-label"><span class="dot" style="background:${curO?curO.color:'#888'}"></span><span class="br-label-text">${curO?curO.name:'Current OTA'} only — ${Math.round(baseOcc*100)}% occ</span></span>
+    <span class="br-val">${fmtM(currentAnnual)}/yr</span>
+  </div>`;
+  added.forEach((o, i) => {
+    const stepOcc = Math.min(baseOcc + (i+1)*perOTA, 0.98);
+    const stepRev = rooms * stepOcc * adr * (1 - o.comm) * 365;
+    html += `<div class="br-row">
+      <span class="br-label"><span class="dot" style="background:${o.color}"></span><span class="br-label-text">+ ${o.name} → ${Math.round(stepOcc*100)}% occ</span></span>
+      <span class="br-val pos">${fmtM(stepRev)}/yr</span>
+    </div>`;
+  });
+  html += `<div class="br-row total">
+    <span class="br-label">Total potential (${added.length+1} channels)</span>
+    <span class="br-val pos">${fmtM(potentialAnnual)}/yr</span>
+  </div>
+  <div class="br-row total">
+    <span class="br-label">Additional income vs. single OTA</span>
+    <span class="br-val pos">+${fmtM(gain)}/yr</span>
+  </div>`;
+  bd.innerHTML = html;
+
+  // Bars
+  const bs = document.getElementById('bar-section');
+  const allChannels = [
+    {name: curO ? curO.name : 'Current', color: curO ? curO.color : '#888', rev: currentAnnual},
+    ...added.map((o,i) => {
+      const stepOcc = Math.min(baseOcc + (i+1)*perOTA, 0.98);
+      return {name: o.name, color: o.color, rev: rooms * stepOcc * adr * (1-o.comm) * 365};
+    })
+  ];
+  const maxRev = potentialAnnual * 1.05;
+  bs.innerHTML = allChannels.map(c => {
+    const pct = Math.min(100, Math.round((c.rev/maxRev)*100));
+    return `<div class="bar-item">
+      <div class="bar-top"><span>${c.name}</span><strong>${fmtM(c.rev)}/yr</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Script
+  const otaNames = added.map(o => o.name).join(', ') || '—';
+  const script = added.length === 0
+    ? 'Pilih channel OTA di atas untuk melihat script penjualan otomatis.'
+    : `"Bapak/Ibu, saat ini hotel Anda hanya terdaftar di ${curO?curO.name:'satu OTA'} dengan occupancy sekitar ${Math.round(baseOcc*100)}%. Artinya ${Math.round((1-baseOcc)*100)}% kamar Anda kosong setiap malam.
+
+Dengan menambahkan ${otaNames}, berdasarkan data hotel serupa di Indonesia, occupancy Anda bisa naik menjadi sekitar ${Math.round(newOcc*100)}% — artinya ${Math.round(addedOcc*100)}% lebih banyak kamar terisi setiap harinya.
+
+Dalam angka nyata:
+• Pendapatan saat ini (${curO?curO.name:'1 OTA'}): ${fmtM(currentAnnual)} per tahun
+• Potensi pendapatan (${added.length+1} channel): ${fmtM(potentialAnnual)} per tahun
+• Tambahan pendapatan: +${fmtM(gain)} per tahun
+
+Setiap bulan hotel Anda tidak ada di ${added.map(o=>o.name).join(' dan ')}, Anda kehilangan sekitar ${fmtM(gain/12)} dalam pendapatan yang bisa Anda raih.
+
+Yanolja Cloud menghubungkan semua channel ini dalam satu dashboard — harga, ketersediaan kamar, dan booking tersinkron otomatis, tanpa risiko double booking.
+
+Pertanyaannya bukan apakah worth it menambah channel. Pertanyaannya adalah: sudah berapa lama Anda meninggalkan ${fmtM(gain)} di atas meja setiap tahunnya?"`;
+
+  document.getElementById('script-box').textContent = script;
+}
+
+function copyScript() {
+  const t = document.getElementById('script-box').textContent;
+  navigator.clipboard.writeText(t).then(() => {
+    const btn = document.querySelector('.btn.primary');
+    btn.textContent = 'Copied!';
+    setTimeout(() => {
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy script`;
+    }, 2000);
+  });
+}
+
+renderCurrentGrid();
+renderAddGrid();
+calc();
+</script>
+</body>
+</html>
